@@ -2,4 +2,6 @@
 <!-- Files the app may hand to other apps: documents downloaded from the in-app viewer. -->
 <paths>
     <cache-path name="downloads" path="downloads/" />
+    <!-- Class photos the camera writes before they are uploaded (Class Photos card). -->
+    <cache-path name="photos" path="photos/" />
 </paths>

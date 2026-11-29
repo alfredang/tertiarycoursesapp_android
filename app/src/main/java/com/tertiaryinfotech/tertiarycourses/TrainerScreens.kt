@@ -242,6 +242,7 @@ fun TrainerClassScreen(vm: AppViewModel, runId: Int, title: String, push: (Route
                                 },
                             )
                         }
+                        ClassPhotosCard(vm, runId, open)
                         FoldCard(
                             "Announcements", Icons.Filled.Campaign, "Announcements" in open.value, { open.toggle("Announcements") },
                             trailing = d.announcements.size.takeIf { it > 0 }?.toString(),
