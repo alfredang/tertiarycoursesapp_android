@@ -3,6 +3,10 @@
 All notable changes to the TC LMS SG Android app (formerly Tertiary Courses SG).
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.11] — 2026-11-30 · versionCode 11
+
+- Trainers: Class Photos on the class page. Take a photo or choose up to 10 from your gallery; each one is saved to the class's folder on the academy's Google Drive, next to the attendance sheets.
+
 ## [1.10] — 2026-11-27 · versionCode 10
 
 - E-Attendance (learners): the check-in form is on the class page itself. Name, email and session are filled in from your profile; sign with your finger and tap Check In. No QR code in the app.
