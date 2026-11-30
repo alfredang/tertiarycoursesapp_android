@@ -25,6 +25,10 @@ features and the deep-blue (`#0B3D8E`) house design in light and dark.
   cached copy or the bundled snapshot.
 
 **Signed in** — bottom navigation by role (switch with *View as* when the account holds several): Learner: My Classes · Calendar · Certificates · Support · Account (Billing is in Account). Trainer: My Classes · Calendar · Payout · Hours · Account. Admin: Home · Calendar · Courses · Account. Developer, Marketing, Franchise Admin: Home · Courses · Account
+- **Admin home** — Current / Upcoming / Past (confirmed classes of the last 12 months) with search; tap a class,
+  here or on the Admin calendar, for its learners (email, phone, sessions attended), the Course Feedback Summary
+  and each review.
+- **Developer home** — the non-WSQ course list, opening on Enabled, then Disabled and All, with search.
 - **Developer course page** — course title and code, funding validity, course type, duration, training and
   assessment hours, every courseware link (tap to open, hold to copy) and the Practice Exam switch (saved on the website).
 - **My Classes** — Current / Upcoming / Past, reloaded when the app returns to the foreground. A

@@ -268,9 +268,12 @@ fun PracticeExamContent(exam: PracticeExam, trainer: Boolean, openForm: (String)
 
 private fun scoreText(v: Double?): String = if (v == null) "–" else String.format(Locale.ENGLISH, "%.1f", v)
 
-/** Overall score out of 5 with stars and the response count, a bar per question, then the comments (three, then Show all). */
+/**
+ * Overall score out of 5 with stars and the response count, a bar per question, then the comments (three, then Show all).
+ * [showComments] is off where each response is listed on its own (the admin class page's Reviews).
+ */
 @Composable
-fun FeedbackSummaryView(summary: FeedbackSummary) {
+fun FeedbackSummaryView(summary: FeedbackSummary, showComments: Boolean = true) {
     var allComments by rememberSaveable { mutableStateOf(false) }
     fun tint(v: Double?): Color = when {
         v == null -> Theme.tertiaryText
@@ -316,7 +319,7 @@ fun FeedbackSummaryView(summary: FeedbackSummary) {
             )
         }
     }
-    if (summary.comments.isNotEmpty()) {
+    if (showComments && summary.comments.isNotEmpty()) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Comments", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Theme.ink)
             (if (allComments) summary.comments else summary.comments.take(3)).forEach { comment ->

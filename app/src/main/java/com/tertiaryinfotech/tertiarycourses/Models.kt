@@ -722,6 +722,8 @@ data class AdminClassesReply(
     val learnersToday: Int,
     val current: List<StaffClass>,
     val upcoming: List<StaffClass>,
+    /** Confirmed classes that have ended, newest first; null from a site before 1.12. */
+    val past: List<StaffClass>? = null,
 ) {
     companion object {
         fun from(j: JSONObject): AdminClassesReply {
@@ -731,8 +733,39 @@ data class AdminClassesReply(
             return AdminClassesReply(
                 j.str("today"), k?.int("running_today") ?: current.size, k?.int("next_30_days") ?: upcoming.size,
                 k?.int("learners_today") ?: current.sumOf { it.learnerCount }, current, upcoming,
+                if (j.has("past")) j.list("past", StaffClass::from) else null,
             )
         }
+    }
+}
+
+/** One learner of a class on the admin class page; [attended] counts the sessions they were present for. */
+data class AdminLearner(val name: String, val email: String, val phone: String, val walkin: Boolean, val attended: Int) {
+    companion object {
+        fun from(j: JSONObject) = AdminLearner(j.str("name"), j.str("email"), j.str("phone"), j.bool("walkin"), j.int("attended"))
+    }
+}
+
+/** One learner's Course Feedback response: average stars out of 5 (null without ratings) and the comment. */
+data class AdminReview(val name: String, val date: String, val rating: Double?, val comment: String) {
+    companion object {
+        fun from(j: JSONObject) = AdminReview(j.str("name"), j.str("date"), j.numOrNull("rating"), j.str("comment"))
+    }
+}
+
+/** A class as the admin class page shows it (`staff/class`). */
+data class AdminClassDetail(
+    val info: StaffClass,
+    val sessionCount: Int,
+    val learners: List<AdminLearner>,
+    val feedbackSummary: FeedbackSummary?,
+    val reviews: List<AdminReview>,
+) {
+    companion object {
+        fun from(j: JSONObject) = AdminClassDetail(
+            StaffClass.from(j), j.int("session_count"), j.list("learners", AdminLearner::from),
+            j.obj("feedback_summary")?.let(FeedbackSummary::from), j.list("reviews", AdminReview::from),
+        )
     }
 }
 

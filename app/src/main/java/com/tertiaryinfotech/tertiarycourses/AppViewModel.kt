@@ -40,6 +40,7 @@ sealed interface Route {
     /** A material, document or certificate shown inside the app. */
     data class Document(val title: String, val url: String) : Route
     data class DevCourse(val id: Int, val sku: String) : Route
+    data class AdminClass(val runId: Int, val title: String) : Route
     data object Catalog : Route
     data object Feedback : Route
     data object About : Route
@@ -471,6 +472,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun loadAdminClasses() {
         adminClasses = AdminClassesReply.from(api.getAsync("staff/classes", mapOf("role" to "admin")))
     }
+
+    suspend fun loadAdminClass(runId: Int): AdminClassDetail =
+        AdminClassDetail.from(api.getAsync("staff/class", mapOf("role" to "admin", "run_id" to runId.toString())).obj("class")
+            ?: throw ApiException("Class not found.", 404))
 
     /** The classes overlapping one month ([month] = "2026-11"), for the admin calendar. */
     suspend fun loadAdminCalendar(month: String) {

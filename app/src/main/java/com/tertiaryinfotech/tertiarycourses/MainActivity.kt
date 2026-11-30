@@ -142,12 +142,12 @@ private fun LearnerTabs(vm: AppViewModel) {
     Tabs(vm, tabs, vm.learnerTab, { vm.learnerTab = it }, "learner") { id, push ->
         when (id) {
             AppViewModel.TAB_DASHBOARD -> when (val role = staff ?: vm.activeRole) {
-                "admin" -> AdminHomeScreen(vm)
+                "admin" -> AdminHomeScreen(vm, push)
                 "developer" -> DeveloperHomeScreen(vm, push)
                 else -> StaffDashboardScreen(vm, role)
             }
             AppViewModel.TAB_CLASSES -> ClassesScreen(vm, push)
-            AppViewModel.TAB_CALENDAR -> if (staff == "admin") AdminCalendarScreen(vm) else CalendarScreen(vm, push)
+            AppViewModel.TAB_CALENDAR -> if (staff == "admin") AdminCalendarScreen(vm, push) else CalendarScreen(vm, push)
             AppViewModel.TAB_COURSES -> CatalogScreen(vm, push = push)
             AppViewModel.TAB_THIRD -> if (trainer) PayoutScreen(vm) else CertificatesScreen(vm, push)
             AppViewModel.TAB_FOURTH -> TrainingHoursScreen(vm)
@@ -233,6 +233,7 @@ private fun RouteScreen(vm: AppViewModel, route: Route, push: (Route) -> Unit, p
         is Route.Document -> DocumentScreen(route.title, route.url, pop)
         is Route.CourseDetail -> CourseDetailScreen(route.course, pop)
         is Route.DevCourse -> DeveloperCourseScreen(vm, route.id, route.sku, push, pop)
+        is Route.AdminClass -> AdminClassScreen(vm, route.runId, route.title, pop)
         Route.Catalog -> CatalogScreen(vm, push = push, onBack = pop)
         Route.Feedback -> FeedbackScreen(onBack = pop)
         Route.About -> AboutScreen(onBack = pop)

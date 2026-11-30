@@ -66,6 +66,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.StarBorder
+import androidx.compose.material.icons.automirrored.filled.StarHalf
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
@@ -76,10 +81,10 @@ import java.time.YearMonth
 
 // ── Admin Home ──
 
-/** Welcome + View as; Running today / Next 30 days / Learners today; Current / Upcoming lists with search. */
+/** Welcome + View as; Running today / Next 30 days / Learners today; Current / Upcoming / Past lists with search. */
 @Composable
-fun AdminHomeScreen(vm: AppViewModel) {
-    var current by rememberSaveable { mutableStateOf(true) }
+fun AdminHomeScreen(vm: AppViewModel, push: (Route) -> Unit) {
+    var bucket by rememberSaveable { mutableStateOf(0) }   // 0 Current, 1 Upcoming, 2 Past
     var query by rememberSaveable { mutableStateOf("") }
     LoadedTab(vm.adminClasses, "adminHome", { vm.loadAdminClasses() }, header = { HomeHeader(vm) }) { data ->
         KpiTiles(
@@ -89,24 +94,32 @@ fun AdminHomeScreen(vm: AppViewModel) {
         )
         val running = data.current.filter { it.matches(query) }
         val upcoming = data.upcoming.filter { it.matches(query) }
-        Segments(listOf("Current (${running.size})", "Upcoming (${upcoming.size})"), if (current) 0 else 1, "adminBucket") { current = it == 0 }
+        val past = data.past?.filter { it.matches(query) }
+        val labels = listOfNotNull("Current (${running.size})", "Upcoming (${upcoming.size})", past?.let { "Past (${it.size})" })
+        val pick = bucket.coerceAtMost(labels.size - 1)
+        Segments(labels, pick, "adminBucket") { bucket = it }
         SearchField(query, "Search course, class ID or trainer") { query = it }
-        val shown = if (current) running else upcoming
+        val shown = when (pick) { 0 -> running; 1 -> upcoming; else -> past.orEmpty() }
         if (shown.isEmpty()) {
             EmptyState(
                 Icons.Filled.EventBusy,
-                if (current) "No classes running today" else "No upcoming classes",
-                if (query.isNotBlank()) "Try another search." else if (current) "Classes running today appear here." else "Classes starting in the next 30 days appear here.",
+                when (pick) { 0 -> "No classes running today"; 1 -> "No upcoming classes"; else -> "No past classes" },
+                if (query.isNotBlank()) "Try another search." else when (pick) {
+                    0 -> "Classes running today appear here."
+                    1 -> "Classes starting in the next 30 days appear here."
+                    else -> "Confirmed classes of the last 12 months appear here."
+                },
             )
         }
-        shown.forEach { StaffClassCard(it) }
+        shown.forEach { c -> StaffClassCard(c) { push(Route.AdminClass(c.runId, c.classId.ifEmpty { c.sku })) } }
     }
 }
 
-/** One class in the admin lists and calendar: code, title, dates, trainer (or a warning), learners and mode. */
+/** One class in the admin lists and calendar: code, title, dates, trainer (or a warning), learners and mode. Tap opens the class. */
 @Composable
-fun StaffClassCard(item: StaffClass, showTime: Boolean = false) {
-    InfoCard(Modifier.testTag("staffClass-${item.runId}"), padding = 14.dp) {
+fun StaffClassCard(item: StaffClass, showTime: Boolean = false, onOpen: (() -> Unit)? = null) {
+    val tap = if (onOpen != null) Modifier.clickable(onClick = onOpen) else Modifier
+    InfoCard(Modifier.testTag("staffClass-${item.runId}").then(tap), padding = 14.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
                 listOf(item.sku, item.classId).filter { it.isNotEmpty() }.joinToString("  ·  ").ifEmpty { "Course" },
@@ -135,14 +148,139 @@ private fun SmallLine(icon: ImageVector, text: String, color: Color = Theme.seco
     }
 }
 
+// ── Admin class page ──
+
+/**
+ * One class for the Admin role: when and where, the trainer, every learner with their contact
+ * details and sessions attended, the Course Feedback summary and each review (`staff/class`).
+ */
+@Composable
+fun AdminClassScreen(vm: AppViewModel, runId: Int, title: String, onBack: () -> Unit) {
+    var detail by remember { mutableStateOf<AdminClassDetail?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var allLearners by rememberSaveable { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    suspend fun load() { try { detail = vm.loadAdminClass(runId); error = null } catch (e: Exception) { error = e.message ?: "The class could not be loaded." } }
+    LaunchedEffect(runId) { load() }
+    ScreenScaffold(title = title.ifEmpty { "Class" }, onBack = onBack) { padding ->
+        Refreshable({ load() }, Modifier.padding(padding)) {
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp).testTag("adminClass"),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                val d = detail
+                val err = error
+                when {
+                    d != null -> {
+                        val c = d.info
+                        Text(listOf(c.sku, c.classId).filter { it.isNotEmpty() }.joinToString("  ·  "), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Theme.accent)
+                        Text(c.title, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = Theme.ink)
+                        KpiTiles(
+                            (if (c.learnerCount == 1) "Learner" else "Learners") to "${c.learnerCount}",
+                            "Feedback" to "${d.feedbackSummary?.count ?: d.reviews.size}",
+                            (if (d.sessionCount == 1) "Session" else "Sessions") to "${d.sessionCount}",
+                        )
+                        DetailCard("Class details", listOf(
+                            "Dates" to Fmt.range(c.startDate, c.endDate),
+                            "Time" to Fmt.times(c.startTime, c.endTime),
+                            "Trainer" to c.trainer.ifEmpty { "No trainer assigned" },
+                            "Mode" to (if (c.mode == "Classroom") "Physical" else c.mode),
+                            "Venue" to c.venue,
+                        ))
+                        InfoCard(Modifier.testTag("adminLearners")) {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text("Learners (${d.learners.size})", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Theme.ink)
+                                if (d.learners.isEmpty()) Text("No learners registered for this class.", fontSize = 14.sp, color = Theme.secondaryText)
+                                (if (allLearners) d.learners else d.learners.take(10)).forEachIndexed { i, l ->
+                                    if (i > 0) androidx.compose.material3.HorizontalDivider(color = Theme.field)
+                                    LearnerRow(l, d.sessionCount,
+                                        email = { context.startActivity(Intent(Intent.ACTION_SENDTO, android.net.Uri.parse("mailto:${l.email}"))) },
+                                        call = { context.startActivity(Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:${l.phone.filter { it.isDigit() || it == '+' }}"))) })
+                                }
+                                if (d.learners.size > 10) {
+                                    androidx.compose.material3.TextButton(onClick = { allLearners = !allLearners }) {
+                                        Text(if (allLearners) "Show fewer" else "Show all ${d.learners.size} learners", fontWeight = FontWeight.SemiBold, color = Theme.accent)
+                                    }
+                                }
+                            }
+                        }
+                        InfoCard(Modifier.testTag("adminFeedback")) {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Text("Course Feedback Summary", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Theme.ink)
+                                val s = d.feedbackSummary
+                                if (s != null && s.count > 0) FeedbackSummaryView(s, showComments = d.reviews.isEmpty())
+                                else Text("No feedback yet for this class.", fontSize = 14.sp, color = Theme.secondaryText)
+                            }
+                        }
+                        if (d.reviews.isNotEmpty()) {
+                            InfoCard(Modifier.testTag("adminReviews")) {
+                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Text("Reviews (${d.reviews.size})", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Theme.ink)
+                                    d.reviews.forEach { ReviewRow(it) }
+                                }
+                            }
+                        }
+                    }
+                    err != null -> ErrorCard(err) { scope.launch { load() } }
+                    else -> LoadingBox("Loading class…")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LearnerRow(l: AdminLearner, sessions: Int, email: () -> Unit, call: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(l.name, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Theme.ink, modifier = Modifier.weight(1f, fill = false))
+            if (l.walkin) StatusChip("Walk-in", Theme.accent)
+            Spacer(Modifier.weight(1f))
+            if (sessions > 0) {
+                val tint = when { l.attended >= sessions -> Theme.success; l.attended == 0 -> Theme.danger; else -> Theme.warning }
+                Text("${l.attended}/$sessions attended", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = tint)
+            }
+        }
+        if (l.email.isNotEmpty()) Text(l.email, fontSize = 13.sp, color = Theme.accent, modifier = Modifier.clickable(onClick = email))
+        if (l.phone.isNotEmpty()) Text(l.phone, fontSize = 13.sp, color = Theme.accent, modifier = Modifier.clickable(onClick = call))
+    }
+}
+
+@Composable
+private fun ReviewRow(r: AdminReview) {
+    Column(
+        Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).background(Theme.field).padding(10.dp)
+            .semantics(mergeDescendants = true) { },
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            val v = r.rating ?: 0.0
+            (1..5).forEach { i ->
+                val icon = when {
+                    v >= i -> Icons.Filled.Star
+                    v >= i - 0.5 -> Icons.AutoMirrored.Filled.StarHalf
+                    else -> Icons.Filled.StarBorder
+                }
+                Icon(icon, contentDescription = null, tint = Theme.star, modifier = Modifier.size(14.dp))
+            }
+            r.rating?.let { Text(String.format(java.util.Locale.ENGLISH, if (it % 1.0 == 0.0) "%.0f" else "%.1f", it), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Theme.ink) }
+            Spacer(Modifier.weight(1f))
+            Text(Fmt.date(r.date)?.let { Fmt.longDate(r.date) } ?: r.date, fontSize = 12.sp, color = Theme.secondaryText)
+        }
+        if (r.name.isNotEmpty()) Text(r.name, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Theme.ink)
+        Text(r.comment.ifEmpty { "No comment." }, fontSize = 14.sp, lineHeight = 19.sp, color = if (r.comment.isEmpty()) Theme.secondaryText else Theme.ink)
+    }
+}
+
 // ── Developer Home ──
 
-private enum class CourseFilter(val label: String) { ALL("All"), ENABLED("Enabled"), DISABLED("Disabled") }
+private enum class CourseFilter(val label: String) { ENABLED("Enabled"), DISABLED("Disabled"), ALL("All") }
 
 /** Welcome + View as; Courses / Enabled / Disabled; the non-WSQ course list with a filter and search. */
 @Composable
 fun DeveloperHomeScreen(vm: AppViewModel, push: (Route) -> Unit) {
-    var filter by rememberSaveable { mutableStateOf(CourseFilter.ALL) }
+    var filter by rememberSaveable { mutableStateOf(CourseFilter.ENABLED) }
     var query by rememberSaveable { mutableStateOf("") }
     LoadedTab(vm.developerCourses, "developerHome", { vm.loadDeveloperCourses() }, header = { HomeHeader(vm) }) { data ->
         KpiTiles(
@@ -434,7 +572,7 @@ private fun DetailCard(title: String, rows: List<Pair<String, String?>>) {
 
 /** The TIA month grid fed by `staff/classes?from&to` for the visible month, then the chosen day's classes. */
 @Composable
-fun AdminCalendarScreen(vm: AppViewModel) {
+fun AdminCalendarScreen(vm: AppViewModel, push: (Route) -> Unit) {
     val scope = rememberCoroutineScope()
     val today = LocalDate.now()
     var monthKey by rememberSaveable { mutableStateOf(YearMonth.from(today).toString()) }
@@ -474,7 +612,7 @@ fun AdminCalendarScreen(vm: AppViewModel) {
                     classes == null -> LoadingBox("Loading classes…")
                     selected.take(7) !in vm.adminCalendar -> Text("Pick a day in ${month.atDay(1).format(Fmt.monthYear)}.", fontSize = 14.sp, color = Theme.secondaryText)
                     day.isEmpty() -> NoClassesCard(nextDay) { selected = it }
-                    else -> day.forEach { StaffClassCard(it, showTime = true) }
+                    else -> day.forEach { c -> StaffClassCard(c, showTime = true) { push(Route.AdminClass(c.runId, c.classId.ifEmpty { c.sku })) } }
                 }
             }
         }

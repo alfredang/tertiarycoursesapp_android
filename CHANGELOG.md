@@ -3,6 +3,11 @@
 All notable changes to the TC LMS SG Android app (formerly Tertiary Courses SG).
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.12] — 2026-11-30 · versionCode 12
+
+- Admin: a Past tab lists the confirmed classes of the last 12 months. Tap any class to see its learners, their contact details and attendance, the Course Feedback summary and each review.
+- Developer: the course list opens on the enabled courses; the tabs are now Enabled, Disabled and All.
+
 ## [1.11] — 2026-11-30 · versionCode 11
 
 - Trainers: Class Photos on the class page. Take a photo or choose up to 10 from your gallery; each one is saved to the class's folder on the academy's Google Drive, next to the attendance sheets.

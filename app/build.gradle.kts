@@ -20,8 +20,8 @@ android {
         applicationId = "com.tertiaryinfotech.tertiarycoursesapp"
         minSdk = 26
         targetSdk = 36
-        versionCode = 11
-        versionName = "1.11"
+        versionCode = 12
+        versionName = "1.12"
         // URL scheme the site returns to after admin sign-in with Google:
         // "tclms" + the lower-case Site.code (SG tclmssg, MY tclmsmy, GH tclmsgh).
         manifestPlaceholders["authScheme"] = "tclmssg"
