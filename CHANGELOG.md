@@ -3,6 +3,11 @@
 All notable changes to the TC LMS SG Android app (formerly Tertiary Courses SG).
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.13] — 2026-12-04 · versionCode 13
+
+- Unlock with fingerprint or face: turn it on in Account > Sign-in, or when the app offers it after you sign in. When your sign-in period ends, your fingerprint, face or screen lock unlocks the app. Sign in another way is always there.
+- Keep me signed in: 1, 3, 7 or 30 days (the default), or Ask every time, which locks the app whenever you leave it. Without fingerprint or face unlock, you sign in again with your email code or password.
+
 ## [1.12] — 2026-11-30 · versionCode 12
 
 - Admin: a Past tab lists the confirmed classes of the last 12 months. Tap any class to see its learners, their contact details and attendance, the Course Feedback summary and each review.

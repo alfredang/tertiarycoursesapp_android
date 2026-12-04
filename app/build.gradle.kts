@@ -20,8 +20,8 @@ android {
         applicationId = "com.tertiaryinfotech.tertiarycoursesapp"
         minSdk = 26
         targetSdk = 36
-        versionCode = 12
-        versionName = "1.12"
+        versionCode = 13
+        versionName = "1.13"
         // URL scheme the site returns to after admin sign-in with Google:
         // "tclms" + the lower-case Site.code (SG tclmssg, MY tclmsmy, GH tclmsgh).
         manifestPlaceholders["authScheme"] = "tclmssg"
@@ -75,6 +75,8 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
+    // Fingerprint or face unlock (Account > Sign-in).
+    implementation("androidx.biometric:biometric:1.1.0")
     // QR matrix only (drawn in Compose) for the trainer's check-in code.
     implementation("com.google.zxing:core:3.5.3")
     debugImplementation("androidx.compose.ui:ui-tooling")

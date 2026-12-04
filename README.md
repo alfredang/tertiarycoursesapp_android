@@ -49,7 +49,8 @@ features and the deep-blue (`#0B3D8E`) house design in light and dark.
 - **Certificates** — View PDF / Share.
 - **Billing** — orders with items, totals, payment method and invoices.
 - **Account** — Edit Profile (name, phone), Appearance (System / Light / Dark, saved to the account),
-  Class reminders switch, Browse Courses, website, Send Feedback (WhatsApp), About, Privacy Policy,
+  **Sign-in** (Unlock with fingerprint or face via `androidx.biometric`, with the screen lock as fallback;
+  Keep me signed in for 1 / 3 / 7 / 30 days or Ask every time, kept on the device), Class reminders switch, Browse Courses, website, Send Feedback (WhatsApp), About, Privacy Policy,
   Sign Out, Delete Account.
 
 Permissions: `INTERNET`; `POST_NOTIFICATIONS` (class reminders, asked once after the first class
@@ -87,6 +88,7 @@ the session and returns to sign-in.
 - **Kotlin 2.1** + **Jetpack Compose** (Material 3, light and dark colour schemes; the account's saved appearance wins), single activity, one `AppViewModel`
 - **OkHttp 4.12** + `org.json` + coroutines — models parsed by hand (no reflection, R8-safe)
 - **androidx.security-crypto** `EncryptedSharedPreferences` for the session token
+- **androidx.biometric** `BiometricPrompt` (fingerprint / face, screen-lock fallback) for the app lock
 - **ZXing core** for the check-in QR matrix; `PdfRenderer` + WebView for in-app documents;
   `AlarmManager` (inexact) for class reminders
 - Min SDK 26 (Android 8.0) · Target/Compile SDK 36 · AGP 8.10 · Gradle 8.13

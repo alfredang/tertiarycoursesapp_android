@@ -479,6 +479,8 @@ fun AccountScreen(vm: AppViewModel, push: (Route) -> Unit) {
             // Picture, name, role, contact details and the editable profile (one page, no separate edit screen).
             ProfileSections(vm)
 
+            SignInSettingsCard(vm)
+
             Spacer(Modifier.height(10.dp))
             InfoCard(padding = 0.dp) {
                 RemindersRow(vm)

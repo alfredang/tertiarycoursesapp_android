@@ -56,6 +56,7 @@ enum class Bucket(val label: String) { CURRENT("Current"), UPCOMING("Upcoming"),
 class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val tokens = TokenStore(app)
     private val settings = Settings(app)
+    private val lockPrefs = AppLockPrefs(app)
     val api = Api(tokens) { viewModelScope.launch { clear() } }
 
     var restoring by mutableStateOf(true); private set
@@ -78,6 +79,72 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var loginRole by mutableStateOf(settings.loginRole ?: "learner"); private set
     /** Shown once after sign-in when the chosen role is not available. */
     var roleNotice by mutableStateOf<String?>(null)
+
+    // ── Fingerprint or face unlock, and Keep me signed in ──
+    //
+    // The device's own setting (Account > Sign-in): after 1, 3, 7 or 30 days, or every time
+    // the app opens, the session must be confirmed again. With fingerprint or face on, the
+    // app locks and the prompt (or the screen lock) unlocks it; with it off, the session
+    // ends and the person signs in with their email code or password.
+
+    /** The app is covered by the lock screen until fingerprint or face unlocks it. */
+    var locked by mutableStateOf(false); private set
+    /** Shown on the sign-in screen after a session ended on its own. */
+    var sessionNotice by mutableStateOf<String?>(null)
+    /** Offer fingerprint or face unlock once after a sign-in on a phone that has it. */
+    var offerBiometrics by mutableStateOf(false); private set
+    var biometricUnlock by mutableStateOf(lockPrefs.biometrics); private set
+    var sessionLength by mutableStateOf(lockPrefs.length); private set
+    private var debugSignIn = false
+
+    fun changeBiometricUnlock(on: Boolean) {
+        lockPrefs.biometrics = on
+        biometricUnlock = on
+        if (on) lockPrefs.markAuthenticated()
+    }
+
+    fun changeSessionLength(length: SessionLength) {
+        lockPrefs.length = length
+        sessionLength = length
+        // A new choice starts counting from now.
+        lockPrefs.markAuthenticated()
+    }
+
+    fun answerBiometricOffer(@Suppress("UNUSED_PARAMETER") accept: Boolean) {
+        offerBiometrics = false
+        lockPrefs.offered = true
+    }
+
+    private fun canUnlockWithBiometrics() = lockPrefs.biometrics && AppLock.canUnlock(getApplication())
+
+    /** Locks the app, or ends the session when fingerprint or face cannot unlock it. */
+    private suspend fun lockOrSignOut() {
+        if (canUnlockWithBiometrics()) {
+            locked = true
+        } else {
+            val length = lockPrefs.length
+            try { api.postAsync("auth/logout") } catch (_: Exception) { }
+            clear()
+            sessionNotice = if (length.millis == null) "For your security, please sign in again."
+                else "You have been signed in for ${length.label}. For your security, please sign in again."
+        }
+    }
+
+    /** Fingerprint, face or the screen lock succeeded on the lock screen. */
+    fun unlocked() {
+        lockPrefs.markAuthenticated()
+        locked = false
+        onForeground()
+    }
+
+    /**
+     * The app left the screen: "Ask every time" locks it now, so the recent-apps view
+     * shows the lock screen rather than the person's classes.
+     */
+    fun onBackground() {
+        if (!isSignedIn || restoring || locked || lockPrefs.length.millis != null) return
+        viewModelScope.launch { lockOrSignOut() }
+    }
 
     fun chooseLoginRole(role: String) {
         loginRole = role
@@ -193,6 +260,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         try {
             if (BuildConfig.DEBUG && extras != null && applyDebugHooks(extras)) return
             if (tokens.token == null) return
+            // Opened after the sign-in period (or "Ask every time"): lock first, so nothing shows.
+            if (lockPrefs.periodExpired()) {
+                if (canUnlockWithBiometrics()) locked = true else { lockOrSignOut(); return }
+            }
             try {
                 val me = api.getAsync("auth/me")
                 rememberLearner(Learner.from(me.getJSONObject("learner")))
@@ -235,6 +306,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val bar = creds.indexOf('|')
         if (bar < 0) return false
         try {
+            debugSignIn = true
             signIn(creds.substring(0, bar), creds.substring(bar + 1), refresh = false)
             refreshAll()
         } catch (e: Exception) {
@@ -338,6 +410,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val token = reply.str("token")
         if (token.isEmpty()) throw ApiException("The server sent an unexpected reply. Please try again.")
         tokens.token = token
+        lockPrefs.markAuthenticated()
+        locked = false
+        sessionNotice = null
+        if (!debugSignIn && !lockPrefs.biometrics && !lockPrefs.offered && AppLock.hasBiometrics(getApplication())) {
+            offerBiometrics = true
+        }
+        debugSignIn = false
         stacks.values.forEach { it.clear() }
         bucket = null
         // Record the role picked on the sign-in screen (the default, Learner, included).
@@ -546,7 +625,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * theme, picture) and reload the classes, at most once every 5 minutes.
      */
     fun onForeground() {
-        if (!isSignedIn || restoring) return
+        if (!isSignedIn || restoring || locked) return
+        if (lockPrefs.length.millis != null && lockPrefs.periodExpired()) {
+            viewModelScope.launch { lockOrSignOut() }
+            return
+        }
         if (lastClassRefresh > 0 && System.currentTimeMillis() - lastClassRefresh < 5 * 60_000) return
         if (foregroundRefresh?.isActive == true) return
         foregroundRefresh = viewModelScope.launch {
@@ -575,6 +658,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun clear() {
         tokens.clear()
+        locked = false
+        offerBiometrics = false
         learner = null
         learnerClasses = null
         trainerClasses = null

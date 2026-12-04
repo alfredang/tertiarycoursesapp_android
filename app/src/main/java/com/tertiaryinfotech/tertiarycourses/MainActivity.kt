@@ -3,7 +3,7 @@ package com.tertiaryinfotech.tertiarycourses
 import android.content.Intent
 import android.graphics.Color as AndroidColor
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -44,8 +44,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.clearAndSetSemantics
 
-class MainActivity : ComponentActivity() {
+// A FragmentActivity (still a ComponentActivity) so BiometricPrompt can show the unlock prompt.
+class MainActivity : FragmentActivity() {
     private val vm: AppViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -70,6 +72,7 @@ class MainActivity : ComponentActivity() {
                     )
                 }
                 LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.onForeground() }
+                LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.onBackground() }
                 NotificationPermissionPrompt(vm)
                 RootScreen(vm)
             }
@@ -93,7 +96,11 @@ fun RootScreen(vm: AppViewModel) {
         vm.restoring -> Box(Modifier.fillMaxSize().background(Theme.page), contentAlignment = Alignment.Center) {
             CircularProgressIndicator(color = Theme.accent)
         }
-        vm.isSignedIn -> LearnerTabs(vm)
+        // The lock screen covers the tabs (they stay underneath, hidden from accessibility).
+        vm.isSignedIn -> Box(Modifier.fillMaxSize()) {
+            Box(if (vm.locked) Modifier.fillMaxSize().clearAndSetSemantics { } else Modifier.fillMaxSize()) { LearnerTabs(vm) }
+            if (vm.locked) LockScreen(vm)
+        }
         else -> GuestTabs(vm)
     }
 }
@@ -163,6 +170,7 @@ private fun LearnerTabs(vm: AppViewModel) {
             text = { Text(msg) },
         )
     }
+    BiometricOfferDialog(vm)
 }
 
 /**

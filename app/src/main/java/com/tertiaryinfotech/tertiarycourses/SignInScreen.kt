@@ -176,6 +176,18 @@ fun SignInScreen(vm: AppViewModel) {
                 Text(Site.siteName, color = Theme.secondaryText, fontSize = 15.sp, lineHeight = 20.sp)
             }
 
+            // After a session ended on its own (Keep me signed in period passed).
+            vm.sessionNotice?.let { notice ->
+                Row(
+                    Modifier.fillMaxWidth().background(Theme.accentSoft, RoundedCornerShape(12.dp)).padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Filled.Lock, contentDescription = null, tint = Theme.accent, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(notice, color = Theme.accent, fontSize = 13.sp, lineHeight = 18.sp)
+                }
+            }
+
             // The sign-in card
             val cardShape = RoundedCornerShape(22.dp)
             Column(
