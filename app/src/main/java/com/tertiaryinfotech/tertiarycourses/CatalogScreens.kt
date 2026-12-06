@@ -54,6 +54,8 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -73,6 +75,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 
 private const val ALL = "All"
 
@@ -98,6 +101,12 @@ fun CatalogScreen(vm: AppViewModel, push: (Route) -> Unit, onBack: (() -> Unit)?
     var search by rememberSaveable { mutableStateOf("") }
     var collapsed by rememberSaveable { mutableStateOf(setOf<String>()) }
     var menuOpen by remember { mutableStateOf(false) }
+    // All courses, or the learner's favourites (signed-in learner and trainer views only).
+    var showFavourites by rememberSaveable { mutableStateOf(false) }
+    val favouritesMode = showFavourites && vm.canFavourite
+    val scope = rememberCoroutineScope()
+    // The list is shared with the website: reload it each time the catalog opens.
+    LaunchedEffect(vm.canFavourite) { vm.refreshFavourites() }
 
     val categories = vm.categories
     if (category != ALL && category !in categories && categories.isNotEmpty()) category = ALL
@@ -110,16 +119,23 @@ fun CatalogScreen(vm: AppViewModel, push: (Route) -> Unit, onBack: (() -> Unit)?
 
     // The brand mark stays in the bar when the catalog is opened from Account → Browse Courses, as on iOS.
     ScreenScaffold(title = null, onBack = onBack) { padding ->
-        Refreshable({ vm.refreshCatalog() }, Modifier.padding(padding)) {
+        Refreshable({ vm.refreshCatalog(); vm.refreshFavourites() }, Modifier.padding(padding)) {
             LazyColumn(
                 contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
+                if (vm.canFavourite) item {
+                    val count = vm.favouriteIds.size
+                    Segments(
+                        listOf("All Courses", if (count > 0) "Favourites ($count)" else "Favourites"),
+                        if (favouritesMode) 1 else 0, tag = "catalogFilter",
+                    ) { showFavourites = it == 1 }
+                }
                 item {
                     OutlinedTextField(
                         value = search, onValueChange = { search = it },
-                        placeholder = { Text("Search courses") },
+                        placeholder = { Text(if (favouritesMode) "Search favourites" else "Search courses") },
                         leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                         trailingIcon = {
                             if (search.isNotEmpty()) IconButton(onClick = { search = "" }) { Icon(Icons.Filled.Clear, contentDescription = "Clear search") }
@@ -134,7 +150,9 @@ fun CatalogScreen(vm: AppViewModel, push: (Route) -> Unit, onBack: (() -> Unit)?
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
-                item {
+                if (favouritesMode) {
+                    favouriteItems(vm, query, push) { scope.launch { vm.refreshFavourites() } }
+                } else item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box {
                             TextButton(onClick = { menuOpen = true }, contentPadding = PaddingValues(horizontal = 4.dp)) {
@@ -156,7 +174,7 @@ fun CatalogScreen(vm: AppViewModel, push: (Route) -> Unit, onBack: (() -> Unit)?
                     }
                 }
 
-                when {
+                if (!favouritesMode) when {
                     vm.courses.isEmpty() -> item { LoadingBox("Loading courses…") }
                     filtered.isEmpty() -> item {
                         EmptyState(Icons.Filled.SearchOff, "No courses found", "Try a different keyword or category.") {
@@ -171,7 +189,7 @@ fun CatalogScreen(vm: AppViewModel, push: (Route) -> Unit, onBack: (() -> Unit)?
                             }
                         }
                         if (expanded) items(list, key = { "c-${it.id}-${it.sku}" }) { course ->
-                            CourseCard(course) { push(Route.CourseDetail(course)) }
+                            CourseCard(vm, course) { push(Route.CourseDetail(course)) }
                         }
                     }
                 }
@@ -205,15 +223,17 @@ private fun CategoryHeader(name: String, count: Int, expanded: Boolean, toggle: 
 }
 
 @Composable
-private fun CourseCard(course: Course, onClick: () -> Unit) {
+private fun CourseCard(vm: AppViewModel, course: Course, onClick: () -> Unit) {
     InfoCard(modifier = Modifier.clickable(onClick = onClick)) {
         Row(verticalAlignment = Alignment.Top) {
             CourseThumb(course.imageUrl)
             Spacer(Modifier.width(12.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(course.sku, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Theme.accent)
                 Text(course.title, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, lineHeight = 22.sp)
             }
+            // Its own tap target: starring never opens the course.
+            FavouriteStar(vm, course.id, Modifier.padding(start = 4.dp).size(40.dp))
         }
         if (course.summary.isNotEmpty()) {
             Spacer(Modifier.height(10.dp))
@@ -229,9 +249,9 @@ private fun CourseCard(course: Course, onClick: () -> Unit) {
 }
 
 @Composable
-fun CourseDetailScreen(course: Course, onBack: () -> Unit) {
+fun CourseDetailScreen(vm: AppViewModel, course: Course, onBack: () -> Unit) {
     val context = LocalContext.current
-    ScreenScaffold(title = course.title, onBack = onBack) { padding ->
+    ScreenScaffold(title = course.title, onBack = onBack, actions = { FavouriteStar(vm, course.id) }) { padding ->
         Column(
             Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
@@ -263,6 +283,7 @@ fun CourseDetailScreen(course: Course, onBack: () -> Unit) {
             TonalButton("Enquire via WhatsApp", Icons.AutoMirrored.Filled.Send) {
                 openWhatsApp(context, Site.whatsApp, "${Site.siteName} course enquiry\n\nCourse: ${course.title}\nCourse code: ${course.sku}")
             }
+            FavouriteButton(vm, course.id)
         }
     }
 }

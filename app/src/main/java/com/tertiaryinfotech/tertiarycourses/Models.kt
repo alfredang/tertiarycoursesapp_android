@@ -119,6 +119,50 @@ data class Course(
     }
 }
 
+// ── Favourites ──
+
+/**
+ * A course the learner starred, from `/mobileapi/learner/favourites`: one list shared with the
+ * website's Browse Courses page. [id] is the catalog course id. It may be a course the app
+ * catalog does not list (the website offers more), so the Favourites screen draws from this.
+ * [url] is the course page (register), empty when the course is no longer offered; [badges]
+ * are the website's funding pill labels; [schedules] the upcoming class dates, earliest first.
+ */
+data class FavouriteCourse(
+    val id: Int,
+    val sku: String,
+    val title: String,
+    val imageUrl: String,
+    val url: String,
+    val duration: String,
+    val active: Boolean,
+    val funded: Boolean,
+    val badges: List<String>,
+    val validity: String,
+    val directUrl: String,
+    val schedules: List<String>,
+) {
+    companion object {
+        fun from(j: JSONObject) = FavouriteCourse(
+            j.int("id"), j.str("sku"), j.str("title"), j.str("image"), j.str("url"), j.str("duration"),
+            j.bool("active"), j.bool("funded"), j.strings("badges"), j.str("validity"), j.str("direct_url"),
+            j.strings("schedules"),
+        )
+    }
+}
+
+/** `GET learner/favourites`, and the reply of `POST learner/favourite`. */
+data class FavouritesReply(val ids: Set<Int>, val courses: List<FavouriteCourse>) {
+    companion object {
+        fun from(j: JSONObject): FavouritesReply {
+            val courses = j.list("courses", FavouriteCourse::from)
+            val arr = if (!j.has("ids") || j.isNull("ids")) null else j.optJSONArray("ids")
+            val ids = arr?.let { a -> (0 until a.length()).map { a.optInt(it) }.filter { it > 0 } } ?: courses.map { it.id }
+            return FavouritesReply(ids.toSet(), courses)
+        }
+    }
+}
+
 // ── Classes ──
 
 data class CertificateInfo(

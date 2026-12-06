@@ -23,6 +23,11 @@ features and the deep-blue (`#0B3D8E`) house design in light and dark.
 - **Courses** — the site's non-WSQ catalog: search, category filter, collapsible category sections,
   course detail with *View Schedule & Register* and *Enquire via WhatsApp*. Works offline from a
   cached copy or the bundled snapshot.
+- **Favourites** (signed-in learners and trainers) — a star on every course card and course page
+  (filled amber when on). Browse Courses has an *All Courses / Favourites* filter, and Account has
+  *My Favourites*: cover, code, duration, next date and funding badges; tap for every upcoming date,
+  funding validity, *View Schedule & Register* and *Direct Application*. One list with the website's
+  Browse Courses page (`learner/favourites`, `learner/favourite`), reloaded each time it opens.
 
 **Signed in** — bottom navigation by role (switch with *View as* when the account holds several): Learner: My Classes · Calendar · Certificates · Support · Account (Billing is in Account). Trainer: My Classes · Calendar · Payout · Hours · Account. Admin: Home · Calendar · Courses · Account. Developer, Marketing, Franchise Admin: Home · Courses · Account
 - **Admin home** — Current / Upcoming / Past (confirmed classes of the last 12 months) with search; tap a class,
@@ -50,7 +55,7 @@ features and the deep-blue (`#0B3D8E`) house design in light and dark.
 - **Billing** — orders with items, totals, payment method and invoices.
 - **Account** — Edit Profile (name, phone), Appearance (System / Light / Dark, saved to the account),
   **Sign-in** (Unlock with fingerprint or face via `androidx.biometric`, with the screen lock as fallback;
-  Keep me signed in for 1 / 3 / 7 / 30 days or Ask every time, kept on the device), Class reminders switch, Browse Courses, website, Send Feedback (WhatsApp), About, Privacy Policy,
+  Keep me signed in for 1 / 3 / 7 / 30 days or Ask every time, kept on the device), Class reminders switch, Browse Courses, My Favourites, website, Send Feedback (WhatsApp), About, Privacy Policy,
   Sign Out, Delete Account.
 
 Permissions: `INTERNET`; `POST_NOTIFICATIONS` (class reminders, asked once after the first class
@@ -113,6 +118,7 @@ app/src/main/java/com/tertiaryinfotech/tertiarycourses/
 ├── DocumentViewer.kt  # In-app PDF (PdfRenderer) and web (WebView) document viewer
 ├── Reminders.kt       # Local class reminders (alarms, boot receiver) and device settings
 ├── CatalogScreens.kt  # Course catalog + course detail
+├── FavouritesScreens.kt # Stars, My Favourites, favourite course detail
 └── SupportScreens.kt  # Support tab (feedback email, contacts), Feedback (WhatsApp), About
 app/src/main/assets/catalog.json   # offline catalog snapshot
 ```

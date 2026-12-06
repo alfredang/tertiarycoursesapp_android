@@ -20,8 +20,8 @@ android {
         applicationId = "com.tertiaryinfotech.tertiarycoursesapp"
         minSdk = 26
         targetSdk = 36
-        versionCode = 13
-        versionName = "1.13"
+        versionCode = 14
+        versionName = "1.14"
         // URL scheme the site returns to after admin sign-in with Google:
         // "tclms" + the lower-case Site.code (SG tclmssg, MY tclmsmy, GH tclmsgh).
         manifestPlaceholders["authScheme"] = "tclmssg"
@@ -77,6 +77,9 @@ dependencies {
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
     // Fingerprint or face unlock (Account > Sign-in).
     implementation("androidx.biometric:biometric:1.1.0")
+    // biometric 1.1.0 brings fragment 1.2.5, whose FragmentActivity rejects the Activity Result
+    // API's request codes ("Can only use lower 16 bits"): the notification prompt crashed (1.13).
+    implementation("androidx.fragment:fragment-ktx:1.8.6")
     // QR matrix only (drawn in Compose) for the trainer's check-in code.
     implementation("com.google.zxing:core:3.5.3")
     debugImplementation("androidx.compose.ui:ui-tooling")

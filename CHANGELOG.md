@@ -3,6 +3,10 @@
 All notable changes to the TC LMS SG Android app (formerly Tertiary Courses SG).
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.14] — 2026-12-06 · versionCode 14
+
+- Star courses as favourites and find them in My Favourites. Your favourites are shared with the website's Browse Courses page.
+
 ## [1.13] — 2026-12-04 · versionCode 13
 
 - Unlock with fingerprint or face: turn it on in Account > Sign-in, or when the app offers it after you sign in. When your sign-in period ends, your fingerprint, face or screen lock unlocks the app. Sign in another way is always there.

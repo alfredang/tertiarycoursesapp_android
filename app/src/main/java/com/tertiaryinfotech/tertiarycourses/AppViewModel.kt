@@ -34,6 +34,8 @@ import java.security.SecureRandom
 sealed interface Route {
     data class ClassDetail(val runId: Int, val title: String) : Route
     data class CourseDetail(val course: Course) : Route
+    /** A starred course (it may not be in the app catalog), from My Favourites. */
+    data class FavouriteDetail(val course: FavouriteCourse) : Route
     data class Survey(val runId: Int) : Route
     data class Quiz(val runId: Int, val quizId: Int, val title: String) : Route
     data class TrainerClass(val runId: Int, val title: String) : Route
@@ -42,6 +44,8 @@ sealed interface Route {
     data class DevCourse(val id: Int, val sku: String) : Route
     data class AdminClass(val runId: Int, val title: String) : Route
     data object Catalog : Route
+    /** My Favourites, reached from Account. */
+    data object Favourites : Route
     data object Feedback : Route
     data object About : Route
     /** Billing, reached from Account (its tab became Support). */
@@ -215,6 +219,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var orders by mutableStateOf<List<Order>?>(null); private set
     var loadError by mutableStateOf<String?>(null); private set
     var courses by mutableStateOf<List<Course>>(emptyList()); private set
+
+    // ── Favourites (starred courses, one list with the website's Browse Courses page) ──
+
+    /** Ids of the starred courses; drives every star in the app. */
+    var favouriteIds by mutableStateOf<Set<Int>>(emptySet()); private set
+    /** The starred courses as the site describes them; null until the first load. */
+    var favourites by mutableStateOf<List<FavouriteCourse>?>(null); private set
+    var favouritesError by mutableStateOf<String?>(null); private set
+    /** Stars tapped whose request is still out: course id -> the state asked for. */
+    private val favouritePending = HashMap<Int, Boolean>()
 
     val isSignedIn get() = learner != null
 
@@ -684,6 +698,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         Reminders.schedule(getApplication(), emptyList())
         certificates = null
         orders = null
+        favouriteIds = emptySet()
+        favourites = null
+        favouritesError = null
+        favouritePending.clear()
         loadError = null
         bucket = null
         stacks.values.forEach { it.clear() }
@@ -699,7 +717,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val c = async { refreshClasses() }
             val e = async { refreshCertificates() }
             val b = async { refreshBilling() }
-            c.await(); e.await(); b.await()
+            val f = async { if (canFavourite) refreshFavourites() }
+            c.await(); e.await(); b.await(); f.await()
         }
     }
 
@@ -836,6 +855,66 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun submitQuiz(runId: Int, quizId: Int, answers: Map<String, Int>): QuizResult {
         val body = JSONObject().put("run_id", runId).put("quiz_id", quizId).put("answers", JSONObject(answers as Map<*, *>))
         return QuizResult.from(api.postAsync("learner/quiz", body))
+    }
+
+    // ── Favourites ──
+
+    /**
+     * Stars show for a signed-in learner or trainer. Signed out, or in a staff view, there
+     * are none, and the authenticated endpoints are never called.
+     */
+    val canFavourite get() = isSignedIn && staffRole == null && !locked
+
+    suspend fun refreshFavourites() {
+        if (!canFavourite || tokens.token == null) return
+        try {
+            applyFavourites(FavouritesReply.from(api.getAsync("learner/favourites")))
+            favouritesError = null
+        } catch (e: ApiException) {
+            favouritesError = e.message
+        }
+    }
+
+    /** The server's list, with any star still on its way laid over it. */
+    private fun applyFavourites(reply: FavouritesReply) {
+        var ids = reply.ids
+        var list = reply.courses
+        favouritePending.forEach { (id, on) ->
+            if (on) ids = ids + id else { ids = ids - id; list = list.filter { it.id != id } }
+        }
+        favouriteIds = ids
+        favourites = list
+    }
+
+    /**
+     * Stars or unstars a course at once; the site confirms it. On failure the star goes back
+     * and [onError] gets the site's message. A second tap while the first is out is ignored.
+     */
+    fun toggleFavourite(id: Int, onError: (String) -> Unit) {
+        if (!canFavourite || tokens.token == null || id <= 0 || id in favouritePending) return
+        val on = id !in favouriteIds
+        val removed = favourites?.firstOrNull { it.id == id }
+        val before = favourites
+        favouritePending[id] = on
+        favouriteIds = if (on) favouriteIds + id else favouriteIds - id
+        if (!on) favourites = favourites?.filter { it.id != id }
+        viewModelScope.launch {
+            try {
+                val reply = FavouritesReply.from(api.postAsync("learner/favourite", JSONObject().put("product_id", id).put("on", on)))
+                favouritePending.remove(id)
+                if (isSignedIn) applyFavourites(reply)
+            } catch (e: Exception) {
+                favouritePending.remove(id)
+                if (!isSignedIn) return@launch
+                favouriteIds = if (on) favouriteIds - id else favouriteIds + id
+                if (removed != null && favourites?.none { it.id == id } == true) {
+                    // Back in its old place.
+                    val at = before?.indexOfFirst { it.id == id } ?: 0
+                    favourites = favourites.orEmpty().toMutableList().apply { add(at.coerceIn(0, size), removed) }
+                }
+                onError(e.message ?: "Your favourites could not be saved. Please try again.")
+            }
+        }
     }
 
     // ── Catalog: fetched feed > on-device cache > bundled snapshot ──

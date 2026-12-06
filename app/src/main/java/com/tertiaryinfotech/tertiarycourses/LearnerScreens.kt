@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.ui.input.pointer.pointerInput
@@ -499,6 +500,10 @@ fun AccountScreen(vm: AppViewModel, push: (Route) -> Unit) {
             InfoCard(padding = 0.dp) {
                 MenuRow(Icons.AutoMirrored.Filled.LibraryBooks, "Browse Courses") { push(Route.Catalog) }
                 MenuDivider()
+                if (vm.canFavourite) {
+                    MenuRow(Icons.Filled.Star, "My Favourites", value = vm.favouriteIds.size.takeIf { it > 0 }?.toString().orEmpty()) { push(Route.Favourites) }
+                    MenuDivider()
+                }
                 MenuRow(Icons.Filled.Language, Site.websiteLabel, external = true) { openUrl(context, Site.baseUrl) }
             }
 
