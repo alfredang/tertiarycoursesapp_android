@@ -3,6 +3,11 @@
 All notable changes to the TC LMS SG Android app (formerly Tertiary Courses SG).
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.15] — 2026-12-06 · versionCode 15
+
+- Browse is now a tab: find any course and star your favourites without leaving the main screen.
+- Support moved next to Browse. Your profile, settings, billing, sign out and account deletion are under My Profile on the home screen.
+
 ## [1.14] — 2026-12-06 · versionCode 14
 
 - Star courses as favourites and find them in My Favourites. Your favourites are shared with the website's Browse Courses page.

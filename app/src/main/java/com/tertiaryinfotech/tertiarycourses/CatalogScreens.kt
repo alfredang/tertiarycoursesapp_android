@@ -117,7 +117,7 @@ fun CatalogScreen(vm: AppViewModel, push: (Route) -> Unit, onBack: (() -> Unit)?
     val grouped = filtered.groupBy { it.category }
     val sections = categories.mapNotNull { name -> grouped[name]?.takeIf { it.isNotEmpty() }?.let { name to it } }
 
-    // The brand mark stays in the bar when the catalog is opened from Account → Browse Courses, as on iOS.
+    // The brand mark stays in the bar when the catalog is opened from Account → Browse Courses (trainer and staff views), as on iOS.
     ScreenScaffold(title = null, onBack = onBack) { padding ->
         Refreshable({ vm.refreshCatalog(); vm.refreshFavourites() }, Modifier.padding(padding)) {
             LazyColumn(

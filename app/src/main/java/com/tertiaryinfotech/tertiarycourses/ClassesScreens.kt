@@ -128,10 +128,10 @@ fun Refreshable(onRefresh: suspend () -> Unit, modifier: Modifier = Modifier, co
 /**
  * Top of the home tab (the staff Dashboard, or My Classes), in the TIA house layout: a
  * "Welcome back" card with the name, the role and a My Profile link (the whole card opens
- * Account), then, for an account that holds more than one role, a "View as" row to switch role.
+ * the Account tab, or in the learner view, which has no Account tab, pushes it as My Profile), then, for an account that holds more than one role, a "View as" row to switch role.
  */
 @Composable
-fun HomeHeader(vm: AppViewModel) {
+fun HomeHeader(vm: AppViewModel, push: ((Route) -> Unit)? = null) {
     var roleMenu by remember { mutableStateOf(false) }
     val fullName = vm.learner?.fullName.orEmpty()
     val role = AppViewModel.roleName(vm.activeRole)
@@ -139,7 +139,9 @@ fun HomeHeader(vm: AppViewModel) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(
             Modifier.fillMaxWidth().clip(shape).background(Theme.card).border(1.dp, Theme.cardBorder, shape)
-                .clickable(onClickLabel = "My Profile", role = Role.Button) { vm.learnerTab = AppViewModel.TAB_ACCOUNT }
+                .clickable(onClickLabel = "My Profile", role = Role.Button) {
+                    if (vm.hasAccountTab || push == null) vm.learnerTab = AppViewModel.TAB_ACCOUNT else push(Route.Profile)
+                }
                 .padding(18.dp).testTag("myProfileLink"),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -226,7 +228,7 @@ fun ClassesScreen(vm: AppViewModel, push: (Route) -> Unit) {
                 modifier = Modifier.fillMaxSize(),
             ) {
                 item(key = "search") { SearchField(query, "Find your course", Modifier.testTag("findCourse")) { query = it } }
-                if (vm.staffRole == null) item(key = "header") { HomeHeader(vm) }
+                if (vm.staffRole == null) item(key = "header") { HomeHeader(vm, push) }
                 item(key = "buckets") {
                     BucketPicker(bucket, count = { items(it).size }) { vm.bucket = it }
                 }

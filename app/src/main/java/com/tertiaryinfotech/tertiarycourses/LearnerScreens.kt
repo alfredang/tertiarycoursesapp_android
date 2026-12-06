@@ -464,7 +464,7 @@ private fun OrderCard(order: Order) {
 // ── Account ──
 
 @Composable
-fun AccountScreen(vm: AppViewModel, push: (Route) -> Unit) {
+fun AccountScreen(vm: AppViewModel, push: (Route) -> Unit, onBack: (() -> Unit)? = null) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var confirmSignOut by remember { mutableStateOf(false) }
@@ -472,7 +472,8 @@ fun AccountScreen(vm: AppViewModel, push: (Route) -> Unit) {
     var deleting by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
 
-    ScreenScaffold { padding ->
+    // Pushed from the home My Profile card in the learner view; a tab root in the other views.
+    ScreenScaffold(title = if (onBack != null) "My Profile" else null, onBack = onBack) { padding ->
         Column(
             Modifier.padding(padding).fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -498,8 +499,11 @@ fun AccountScreen(vm: AppViewModel, push: (Route) -> Unit) {
 
             SectionLabel("Explore", Modifier.padding(top = 10.dp, start = 4.dp))
             InfoCard(padding = 0.dp) {
-                MenuRow(Icons.AutoMirrored.Filled.LibraryBooks, "Browse Courses") { push(Route.Catalog) }
-                MenuDivider()
+                // The learner view has its own Browse tab.
+                if (vm.hasAccountTab) {
+                    MenuRow(Icons.AutoMirrored.Filled.LibraryBooks, "Browse Courses") { push(Route.Catalog) }
+                    MenuDivider()
+                }
                 if (vm.canFavourite) {
                     MenuRow(Icons.Filled.Star, "My Favourites", value = vm.favouriteIds.size.takeIf { it > 0 }?.toString().orEmpty()) { push(Route.Favourites) }
                     MenuDivider()

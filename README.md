@@ -64,13 +64,15 @@ exact-alarm, calendar, storage or location permission.
 
 ## Screenshots
 
-| My Classes | Class Detail | Feedback | Calendar |
+| My Classes | Browse | Class Detail | Feedback |
 |---|---|---|---|
-| ![](play-assets/screenshots/01-classes.png) | ![](play-assets/screenshots/02-class-detail.png) | ![](play-assets/screenshots/03-feedback.png) | ![](play-assets/screenshots/04-calendar.png) |
+| ![](play-assets/screenshots/01-classes.png) | ![](play-assets/screenshots/02-browse.png) | ![](play-assets/screenshots/03-class-detail.png) | ![](play-assets/screenshots/04-feedback.png) |
 
-| Certificates | Billing | Courses | Sign In |
+| Calendar | Certificates | Trainer Class | Sign In |
 |---|---|---|---|
-| ![](play-assets/screenshots/05-certificates.png) | ![](play-assets/screenshots/06-billing.png) | ![](play-assets/screenshots/07-courses.png) | ![](play-assets/screenshots/08-sign-in.png) |
+| ![](play-assets/screenshots/05-calendar.png) | ![](play-assets/screenshots/06-certificates.png) | ![](play-assets/screenshots/07-trainer-class.png) | ![](play-assets/screenshots/08-sign-in.png) |
+
+Regenerate them on an emulator with the debug build, signed in as the App Review sample account (credentials from a gitignored `.env`): `ENV_FILE=<path>/.env scripts/screenshots.sh play-assets/screenshots emulator-5554`. The script installs only this TC LMS app, takes the 8 Play shots and uninstalls it again.
 
 ## One codebase, three countries
 
@@ -153,7 +155,7 @@ keyPassword=...
 ```bash
 adb shell am start -n com.tertiaryinfotech.tertiarycoursesapp/com.tertiaryinfotech.tertiarycourses.MainActivity \
   --es UITEST_SIGNIN "email|password" --ei START_TAB 0 --ei OPEN_RUN_ID 900001 --ez OPEN_SURVEY true
-# also: --ei OPEN_QUIZ_ID 900101 (opens that quiz of the class)   --es OPEN_BUCKET current|upcoming|past   --es UITEST_THEME light|dark|system   --ez UITEST_SIGNOUT true
+# also: --ei OPEN_QUIZ_ID 900101 (opens that quiz of the class)   --es OPEN_BUCKET current|upcoming|past   --es UITEST_THEME light|dark|system   --es VIEW_AS learner|trainer   --ez UITEST_SIGNOUT true
 ```
 
 The App Review account (`appreview@tertiarycourses.com.sg`; password in the gitignored `.env`) returns
@@ -161,7 +163,7 @@ sample data: run 900001 current, 900002 upcoming, 900003/900004 past.
 
 ## Release Notes
 
-See [CHANGELOG.md](CHANGELOG.md). Current version: **1.5 (4)**.
+See [CHANGELOG.md](CHANGELOG.md). Current version: **1.15 (15)**.
 
 ## Developer
 

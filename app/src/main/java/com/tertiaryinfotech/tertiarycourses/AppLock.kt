@@ -276,7 +276,7 @@ fun LockScreen(vm: AppViewModel) {
     }
 }
 
-/** Account → Sign-in: fingerprint or face unlock and how long to stay signed in. */
+/** Account (My Profile in the learner view) → Sign-in: fingerprint or face unlock and how long to stay signed in. */
 @Composable
 fun SignInSettingsCard(vm: AppViewModel) {
     val context = LocalContext.current
@@ -368,7 +368,7 @@ fun BiometricOfferDialog(vm: AppViewModel) {
         icon = { Icon(Icons.Filled.Lock, contentDescription = null, tint = Theme.accent) },
         title = { Text("Unlock with ${AppLock.NAME}?") },
         text = {
-            Text("Open ${Site.appName} with your fingerprint or face instead of signing in again. You can change this and how long you stay signed in under Account > Sign-in.")
+            Text("Open ${Site.appName} with your fingerprint or face instead of signing in again. You can change this and how long you stay signed in under ${if (vm.hasAccountTab) "Account" else "My Profile"} > Sign-in.")
         },
         confirmButton = {
             TextButton(onClick = {

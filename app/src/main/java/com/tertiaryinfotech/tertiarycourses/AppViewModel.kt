@@ -46,6 +46,8 @@ sealed interface Route {
     data object Catalog : Route
     /** My Favourites, reached from Account. */
     data object Favourites : Route
+    /** The learner view's Account page, opened from the home My Profile card (no Account tab). */
+    data object Profile : Route
     data object Feedback : Route
     data object About : Route
     /** Billing, reached from Account (its tab became Support). */
@@ -86,7 +88,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // ── Fingerprint or face unlock, and Keep me signed in ──
     //
-    // The device's own setting (Account > Sign-in): after 1, 3, 7 or 30 days, or every time
+    // The device's own setting (Account / My Profile > Sign-in): after 1, 3, 7 or 30 days, or every time
     // the app opens, the session must be confirmed again. With fingerprint or face on, the
     // app locks and the prompt (or the screen lock) unlocks it; with it off, the session
     // ends and the person signs in with their email code or password.
@@ -171,6 +173,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val isTrainer get() = activeRole == "trainer"
     /** The staff role being viewed, or null in the trainer and learner views. */
     val staffRole: String? get() = activeRole.takeIf { it in staffRoleNames }
+    /** Trainer and staff views have an Account tab; the learner view opens it from My Profile. */
+    val hasAccountTab get() = isTrainer || staffRole != null
 
     fun switchRole(role: String) {
         if (role == activeRole) return
@@ -298,7 +302,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /**
      * Screenshot automation (debug builds only), mirroring the iOS launch environment:
      * `--es UITEST_SIGNIN "email|password" --ei START_TAB n --ei OPEN_RUN_ID id --ez OPEN_SURVEY true
-     *  --es OPEN_BUCKET current|upcoming|past --ez UITEST_SIGNOUT true`.
+     *  --es OPEN_BUCKET current|upcoming|past --es VIEW_AS learner|trainer --ez UITEST_SIGNOUT true`.
      * Returns true when it handled sign-in itself.
      */
     private suspend fun applyDebugHooks(extras: Bundle): Boolean {
@@ -323,6 +327,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             debugSignIn = true
             signIn(creds.substring(0, bar), creds.substring(bar + 1), refresh = false)
             refreshAll()
+            // VIEW_AS=learner|trainer|… opens that role's view; START_TAB still picks the tab.
+            extras.getString("VIEW_AS")?.takeIf { it in availableRoles }?.let { role ->
+                switchRole(role)
+                if (extras.containsKey("START_TAB")) learnerTab = extras.getInt("START_TAB", 0).coerceIn(0, TAB_SUPPORT)
+                // switchRole clears the opened class: open it again once the role's classes load.
+                if (extras.containsKey("OPEN_RUN_ID")) {
+                    pendingRunId = extras.getInt("OPEN_RUN_ID").takeIf { it > 0 }
+                    openSurveyOnce = extras.getBoolean("OPEN_SURVEY", false)
+                    refreshClasses()
+                }
+            }
         } catch (e: Exception) {
             Log.w("TCLMS", "UITEST_SIGNIN failed: ${e.message}")
         }
@@ -984,7 +999,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         const val TAB_ACCOUNT = 4
         /** Home of the staff views (Admin, Developer, Marketing, Franchise Admin). */
         const val TAB_DASHBOARD = 5
-        /** The public course catalog (staff views). */
+        /** The public course catalog (Courses in the staff views, Browse in the learner view). */
         const val TAB_COURSES = 6
         /** Support (learner view; Billing moved to a row in Account). */
         const val TAB_SUPPORT = 7

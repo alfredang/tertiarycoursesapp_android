@@ -180,7 +180,7 @@ fun LazyListScope.favouriteItems(vm: AppViewModel, query: String, push: (Route) 
     }
 }
 
-/** My Favourites (Account > My Favourites). Reloaded each time it opens and on pull to refresh. */
+/** My Favourites (Account, or My Profile in the learner view, > My Favourites). Reloaded each time it opens and on pull to refresh. */
 @Composable
 fun FavouritesScreen(vm: AppViewModel, push: (Route) -> Unit, onBack: () -> Unit) {
     LaunchedEffect(Unit) { vm.refreshFavourites() }

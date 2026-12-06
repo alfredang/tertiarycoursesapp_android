@@ -125,7 +125,7 @@ private fun GuestTabs(vm: AppViewModel) {
 private fun LearnerTabs(vm: AppViewModel) {
     val staff = vm.staffRole
     val trainer = vm.isTrainer
-    // Learner: My Classes, Calendar, Certificates, Support, Account (Billing is a row in Account).
+    // Learner: My Classes, Calendar, Certificates, Browse, Support (Account opens from My Profile on home).
     // Trainer: My Classes, Calendar, Payout, Hours, Account.
     // Admin: Home, Calendar, Courses, Account. Developer, Marketing, Franchise Admin: Home, Courses, Account.
     val tabs = buildList {
@@ -141,10 +141,11 @@ private fun LearnerTabs(vm: AppViewModel) {
                 add(TabSpec(AppViewModel.TAB_FOURTH, "Hours", Icons.Filled.Schedule))
             } else {
                 add(TabSpec(AppViewModel.TAB_THIRD, "Certificates", Icons.Filled.WorkspacePremium))
+                add(TabSpec(AppViewModel.TAB_COURSES, "Browse", Icons.AutoMirrored.Filled.LibraryBooks))
                 add(TabSpec(AppViewModel.TAB_SUPPORT, "Support", Icons.Filled.SupportAgent))
             }
         }
-        add(TabSpec(AppViewModel.TAB_ACCOUNT, "Account", Icons.Filled.AccountCircle))
+        if (vm.hasAccountTab) add(TabSpec(AppViewModel.TAB_ACCOUNT, "Account", Icons.Filled.AccountCircle))
     }
     Tabs(vm, tabs, vm.learnerTab, { vm.learnerTab = it }, "learner") { id, push ->
         when (id) {
@@ -249,5 +250,6 @@ private fun RouteScreen(vm: AppViewModel, route: Route, push: (Route) -> Unit, p
         Route.About -> AboutScreen(onBack = pop)
         Route.Billing -> BillingScreen(vm, onBack = pop)
         Route.Support -> SupportScreen(vm, onBack = pop)
+        Route.Profile -> AccountScreen(vm, push, onBack = pop)
     }
 }
